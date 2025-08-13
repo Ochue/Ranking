@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <title>Panel — Ingresar montos</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link href="/style.css" rel="stylesheet">
+</head>
+<body>
+  <header class="panel-header">
+    <h1>Panel de Ingresos</h1>
+    <nav>
+      <a href="/" class="link">Ver Ranking</a>
+    </nav>
+  </header>
+
+  <main class="panel">
+    <section class="card">
+      <h2>Agregar/Actualizar Asesor</h2>
+      <form id="form" class="form">
+        <label>
+          Nombre del asesor
+          <input type="text" id="name" placeholder="Ej. Juan Pérez" required>
+        </label>
+
+        <label>
+          Monto recuperado
+          <input type="number" id="amount" placeholder="Ej. 5000" min="1" required>
+        </label>
+
+        <div class="quick">
+          <span>Rápidos:</span>
+          <div class="chip-list">
+            <button type="button" class="chip" data-amt="5000">$5,000</button>
+            <button type="button" class="chip" data-amt="10000">$10,000</button>
+            <button type="button" class="chip" data-amt="20000">$20,000</button>
+            <button type="button" class="chip" data-amt="30000">$30,000</button>
+            <button type="button" class="chip" data-amt="40000">$40,000</button>
+          </div>
+        </div>
+
+        <button type="submit" class="btn">Registrar</button>
+        <div id="msg" class="msg"></div>
+      </form>
+    </section>
+
+    <section class="card">
+      <h2>Ranking actual</h2>
+      <ol id="ranking" class="ranking-list small"></ol>
+    </section>
+  </main>
+
+  <script>
+    const form = document.getElementById('form');
+    const nameEl = document.getElementById('name');
+    const amountEl = document.getElementById('amount');
+    const msgEl = document.getElementById('msg');
+    const listEl = document.getElementById('ranking');
+
+    document.querySelectorAll('.chip').forEach(btn => {
+      btn.addEventListener('click', () => {
+        amountEl.value = btn.dataset.amt;
+        amountEl.focus();
+      });
+    });
+
+    async function fetchRanking() {
+      const res = await fetch('/api/asesores');
+      const json = await res.json();
+      renderList(json.data || []);
+    }
+
+    function renderList(data) {
+      listEl.innerHTML = '';
+      data.forEach((a, idx) => {
+        const li = document.createElement('li');
+        li.className = 'item';
+        li.innerHTML = `
+          <div class="pos">#${idx + 1}</div>
+          <div class="name">${a.name}</div>
+          <div class="money">$${a.total.toLocaleString()}</div>
+        `;
+        listEl.appendChild(li);
+      });
+    }
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      msgEl.textContent = '';
+      const name = nameEl.value.trim();
+      const amount = Number(amountEl.value);
+      if (!name || !Number.isFinite(amount) || amount <= 0) {
+        msgEl.textContent = 'Completa el formulario correctamente.';
+        msgEl.className = 'msg error';
+        return;
+      }
+      try {
+        const res = await fetch('/api/ingreso', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ name, amount })
+        });
+        const json = await res.json();
+        if (!json.ok) throw new Error(json.error || 'Error');
+        msgEl.textContent = `✔️ Registrado: ${json.data.name} +$${amount.toLocaleString()}`;
+        msgEl.className = 'msg ok';
+        nameEl.focus();
+      } catch (err) {
+        msgEl.textContent = '❌ ' + err.message;
+        msgEl.className = 'msg error';
+      }
+      fetchRanking();
+      amountEl.value = '';
+    });
+
+    // Actualizaciones en vivo usando Socket.IO
+    const socket = io();
+    socket.on('ranking:update', (data) => renderList(data || []));
+    fetchRanking();
+  </script>
+</body>
+</html>

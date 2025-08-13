@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <title>Ranking de Asesores — Pantalla</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link href="/style.css" rel="stylesheet">
+</head>
+<body class="screen">
+  <header class="header">
+    <h1>🏆 Ranking de Asesores</h1>
+    <div class="sub">Actualización en tiempo real</div>
+  </header>
+
+  <main>
+    <ol id="ranking" class="ranking-list">
+      <!-- Render dinámico -->
+    </ol>
+  </main>
+
+  <!-- Alerta de recompensa -->
+  <div id="reward" class="reward hidden">
+    <div class="reward-card">
+      <div class="reward-title">🎉 ¡Recompensa!</div>
+      <div id="rewardText" class="reward-text"></div>
+    </div>
+  </div>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="/script.js"></script>
+</body>
+</html>
